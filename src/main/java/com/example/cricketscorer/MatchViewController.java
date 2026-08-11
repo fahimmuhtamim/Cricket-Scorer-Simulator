@@ -60,6 +60,9 @@ public class MatchViewController {
     }
 
     private double calculateOversCompleted(List<String> bowlingData) {
+        if (bowlingData == null || bowlingData.isEmpty()) {
+            return 0.0;
+        }
         int totalBalls = 0;
         for (String bowlerStats : bowlingData) {
             if (bowlerStats != null && bowlerStats.contains(":")) {
@@ -95,7 +98,7 @@ public class MatchViewController {
         Label titleLabel = new Label(title);
         titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #2E8B57;");
         container.getChildren().add(titleLabel);
-        if (battingScores.isEmpty()) {
+        if (battingScores == null || battingScores.isEmpty()) {
             container.getChildren().add(new Label("No batting data available"));
             return;
         }
@@ -121,7 +124,7 @@ public class MatchViewController {
         Label titleLabel = new Label(title);
         titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
         container.getChildren().add(titleLabel);
-        if (bowlingData.isEmpty()) {
+        if (bowlingData == null || bowlingData.isEmpty()) {
             container.getChildren().add(new Label("No bowling data available"));
             return;
         }
@@ -161,7 +164,7 @@ public class MatchViewController {
         Label titleLabel = new Label(title);
         titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #FF6347;");
         container.getChildren().add(titleLabel);
-        if (battingLineup.isEmpty()) {
+        if (battingLineup == null || battingLineup.isEmpty()) {
             container.getChildren().add(new Label("No batting data available"));
             return;
         }
@@ -191,7 +194,7 @@ public class MatchViewController {
         Label titleLabel = new Label(title);
         titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #FF6347;");
         container.getChildren().add(titleLabel);
-        if (bowlingData.isEmpty()) {
+        if (bowlingData == null || bowlingData.isEmpty()) {
             container.getChildren().add(new Label("No bowling data available"));
             return;
         }
@@ -215,7 +218,7 @@ public class MatchViewController {
 
     private List<String> getCurrentBatters(List<String> battingLineup, List<String> bowlingData) {
         List<String> currentBatters = new ArrayList<>();
-        if (battingLineup.isEmpty() || bowlingData.isEmpty()) {
+        if (battingLineup == null || battingLineup.isEmpty() || bowlingData == null || bowlingData.isEmpty()) {
             return currentBatters;
         }
         int currentBatsmanIndex = 0;

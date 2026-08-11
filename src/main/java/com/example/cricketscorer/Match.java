@@ -94,30 +94,38 @@ public class Match implements Serializable {
         TeamScore teamAScore = getTeamAScore();
         TeamScore teamBScore = getTeamBScore();
 
-        // Match is finished if:
-        // 1. Team A (batting first) is all out (10 wickets) OR
-        // 2. Team B (batting second) is all out (10 wickets) OR
-        // 3. Team B (batting second) has chased the target (runs > team A runs) OR
-        // 4. Both teams have completed their innings (assuming overs are tracked)
-
-        // Team A all out
-        if (teamAScore.wickets >= 10 && teamBScore.wickets >= 10) {
-            return true;
-        }
-
-        // Team B has chased the target
-        if (teamBScore.runs > teamAScore.runs) {
-            return true;
-        }
-
-        // If both teams have batting data, assume match is finished
-        // (This covers cases where overs are completed but wickets < 10)
         double teamAOversCompleted = calculateOversCompleted(teamBBowling);
         double teamBOversCompleted = calculateOversCompleted(teamABowling);
+        boolean secondInningsStarted = teamBOversCompleted > 0 || teamBScore.wickets > 0;
 
-        // Match is finished if both teams have completed their overs
+        // Team B has chased the target
+        if (secondInningsStarted && teamBScore.runs > teamAScore.runs) {
+            return true;
+        }
+
+        // Either team is all out AND the second innings has started
+        if (secondInningsStarted && (teamAScore.wickets >= 10 || teamBScore.wickets >= 10)) {
+            // If only Team A is all out, second innings must also be concluded
+            if (teamAScore.wickets >= 10 && teamBScore.wickets < 10) {
+                // Second innings concluded if: overs done, or target chased (handled above)
+                return teamBOversCompleted >= overs || teamBScore.wickets >= 10;
+            }
+            // Team B all out means second innings is done
+            if (teamBScore.wickets >= 10) {
+                return true;
+            }
+        }
+
+        // Both teams have completed their overs
         if (teamAOversCompleted >= overs && teamBOversCompleted >= overs) {
             return true;
+        }
+
+        // First innings overs complete AND second innings overs complete or all out
+        if (teamAOversCompleted >= overs && secondInningsStarted) {
+            if (teamBOversCompleted >= overs || teamBScore.wickets >= 10) {
+                return true;
+            }
         }
 
         return false;
@@ -125,38 +133,30 @@ public class Match implements Serializable {
 
     // Helper method to calculate completed overs from bowling data
     public double calculateOversCompleted(List<String> bowlingData) {
-        int totalBalls = 0;
+        if (bowlingData == null || bowlingData.isEmpty()) {
+            return 0.0;
+        }
+
+        int totalLegalBalls = 0;
 
         for (String bowlerStats : bowlingData) {
             if (bowlerStats != null && bowlerStats.contains(":")) {
                 String[] parts = bowlerStats.split(":", 2);
                 if (parts.length >= 2) {
                     String ballSequence = parts[1].trim();
-
                     if (!ballSequence.isEmpty()) {
-                        // Split by spaces to get individual balls
-                        String[] balls = ballSequence.split("\\s+");
-
-                        for (String ball : balls) {
-                            ball = ball.trim();
-                            if (!ball.isEmpty()) {
-                                // Count all deliveries including extras
-                                // In cricket scoring:
-                                // - Regular runs (0,1,2,3,4,6) count as valid balls
-                                // - Wickets (W) count as valid balls
-                                // - Wides and No-balls are extras but still deliveries
-                                totalBalls++;
-                            }
-                        }
+                        // Use CricketDataParser which correctly counts only legal balls
+                        // (excludes wides and no-balls from the ball count)
+                        CricketDataParser.BowlingFigures figures =
+                                CricketDataParser.calculateBowlingFigures(ballSequence);
+                        totalLegalBalls += figures.balls;
                     }
                 }
             }
         }
 
-        // Convert total balls to overs
-        // 6 balls = 1 over
-        // For example: 125 balls = 20.83 overs (20 complete overs + 5 balls)
-        return totalBalls / 6.0;
+        // Convert total legal balls to overs (6 legal balls = 1 over)
+        return totalLegalBalls / 6.0;
     }
 
     // Determine match result
