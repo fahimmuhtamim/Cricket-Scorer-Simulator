@@ -136,6 +136,9 @@ public class PointTableController {
     }
 
     private double calculateOversCompleted(List<String> bowlingData) {
+        if (bowlingData == null || bowlingData.isEmpty()) {
+            return 0.0;
+        }
         int totalBalls = 0;
 
         for (String bowlerStats : bowlingData) {

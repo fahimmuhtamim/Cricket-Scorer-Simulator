@@ -10,12 +10,15 @@ public class CricketDataParser {
         if (bowlingLine == null || bowlingLine.trim().isEmpty()) {
             return bowlingStats;
         }
-        String[] segments = bowlingLine.split("(?=\\b[A-Z][a-z]+\\|)");
+        // Split on boundaries before a name followed by a pipe character.
+        // A name is any sequence of non-pipe, non-digit-only characters before '|'.
+        // Use a lookahead that finds a word character (not just [A-Z][a-z]+) before '|'.
+        String[] segments = bowlingLine.split("(?=(?:^|\\s)[A-Za-z][A-Za-z\\s'-]*\\|)");
         for (String segment : segments) {
             segment = segment.trim();
             if (segment.isEmpty()) continue;
 
-            // Find the position of the first "|" after a capital letter name
+            // Find the position of the first "|"
             int pipeIndex = segment.indexOf('|');
             if (pipeIndex != -1) {
                 String bowlerName = segment.substring(0, pipeIndex).trim();
@@ -56,13 +59,35 @@ public class CricketDataParser {
                             nonStriker = battingLineup.get(currentBatsmanIndex + 1);
                         }
                     }
-                } else if (ball.startsWith("wd") || ball.startsWith("nb") || ball.startsWith("b+")) {
-                    if (ball.startsWith("wd+") || ball.startsWith("nb+")) {
-                        continue;
-                    } else if (ball.startsWith("b+")) {
-                        continue;
-                    } else if (ball.equals("wd") || ball.equals("nb")) {
-                        continue;
+                } else if (ball.equals("wd") || ball.startsWith("wd+")) {
+                    // Wide: runs are extras, not credited to batsman
+                    continue;
+                } else if (ball.startsWith("b+") || ball.equals("b")) {
+                    // Bye: runs are extras, not credited to batsman
+                    continue;
+                } else if (ball.equals("nb")) {
+                    // No-ball with no additional runs: no batting runs
+                    continue;
+                } else if (ball.startsWith("nb+")) {
+                    // No-ball with runs: the runs after '+' ARE credited to the batsman
+                    String runsStr = ball.substring(3);
+                    if (runsStr.equals("wk")) {
+                        // nb+wk: no-ball plus wicket (run out)
+                        currentBatsmanIndex++;
+                        if (currentBatsmanIndex < battingLineup.size()) {
+                            currentBatsman = battingLineup.get(currentBatsmanIndex);
+                            if (currentBatsmanIndex + 1 < battingLineup.size() && nonStriker == null) {
+                                nonStriker = battingLineup.get(currentBatsmanIndex + 1);
+                            }
+                        }
+                    } else if (runsStr.matches("\\d+")) {
+                        int runs = Integer.parseInt(runsStr);
+                        battingScores.put(currentBatsman, battingScores.get(currentBatsman) + runs);
+                        if (runs % 2 == 1 && nonStriker != null) {
+                            String temp = currentBatsman;
+                            currentBatsman = nonStriker;
+                            nonStriker = temp;
+                        }
                     }
                 } else if (ball.matches("\\d+")) {
                     int runs = Integer.parseInt(ball);

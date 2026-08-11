@@ -1,5 +1,4 @@
 package com.example.cricketscorer;
-import com.sun.tools.javac.Main;
 import javafx.fxml.*;
 import javafx.scene.Node;
 import javafx.scene.Parent;
